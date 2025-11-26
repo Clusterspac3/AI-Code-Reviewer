@@ -1,0 +1,5 @@
+
+{
+  "name": "AI DevOps Code Reviewer",
+  "description": "An intelligent code reviewer powered by Gemini. Paste your code to get a comprehensive analysis, check for best practices with Google Search, and receive actionable feedback to improve your pull requests."
+}

@@ -1,0 +1,127 @@
+<div class="min-h-screen container mx-auto p-4 md:p-8">
+  <header class="text-center mb-8">
+    <div class="flex items-center justify-center gap-4">
+      <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-cyan-400"><path d="m18 18-6-6"/><circle cx="11" cy="11" r="8"/><path d="m20 21-2-2"/><path d="m9 17 3-3"/><path d="m6 8 2 2"/><path d="m12 8-4 4"/></svg>
+      <h1 class="text-4xl font-bold tracking-tight text-gray-100">AI DevOps Code Reviewer</h1>
+    </div>
+    <p class="text-lg text-gray-400 mt-2">Get instant, intelligent feedback on your code with the power of Gemini.</p>
+  </header>
+
+  <main class="max-w-4xl mx-auto">
+    <section class="bg-gray-800 rounded-lg p-6 shadow-2xl">
+      <label for="codeInput" class="block text-sm font-medium text-gray-300 mb-2">Code Snippet</label>
+      <textarea id="codeInput" [formControl]="codeControl"
+        class="code-textarea w-full p-4 bg-gray-900 border border-gray-700 rounded-md text-gray-200 font-mono text-sm focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all duration-200"
+        placeholder="Paste your code here..."></textarea>
+      
+      <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+        <button (click)="conductReview('QuickScan')" [disabled]="isLoading()"
+                class="w-full py-2.5 px-4 text-sm font-semibold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait bg-blue-600 hover:bg-blue-500 text-white">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+          Quick Scan
+        </button>
+        <button (click)="conductReview('Standard')" [disabled]="isLoading()"
+                class="w-full py-2.5 px-4 text-sm font-semibold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait bg-cyan-600 hover:bg-cyan-500 text-white">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          Standard Review
+        </button>
+        <button (click)="conductReview('DeepDive')" [disabled]="isLoading()"
+                class="w-full py-2.5 px-4 text-sm font-semibold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait bg-purple-600 hover:bg-purple-500 text-white">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-1.8 0-3.6.6-5 1.7l-2.4-2.4c-.6-.6-1.5-.6-2.1 0s-.6 1.5 0 2.1L5 6.8A10 10 0 1 0 12 3z"/></svg>
+          Deep Dive
+        </button>
+        <button (click)="conductReview('BestPractices')" [disabled]="isLoading()"
+                class="w-full py-2.5 px-4 text-sm font-semibold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait bg-teal-600 hover:bg-teal-500 text-white">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.72"/></svg>
+          Check Practices
+        </button>
+      </div>
+    </section>
+
+    <section class="mt-8 min-h-[200px]">
+      @if (isLoading()) {
+        <div class="flex flex-col items-center justify-center p-8 bg-gray-800 rounded-lg shadow-lg">
+          <div class="w-12 h-12 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+          <p class="mt-4 text-gray-300">Analyzing code with {{ activeReviewType() }}...</p>
+        </div>
+      }
+      @if (error(); as errorMessage) {
+        <div class="bg-red-900 border border-red-700 text-red-200 p-4 rounded-lg">
+          <h3 class="font-bold">An Error Occurred</h3>
+          <p>{{ errorMessage }}</p>
+        </div>
+      }
+
+      @if (reviewResult(); as result) {
+        <div class="bg-gray-800 rounded-lg shadow-lg p-6 animate-fade-in">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-2xl font-bold text-white">Review Result</h2>
+            <span [class]="getVerdictClasses(result.overallVerdict)">{{ result.overallVerdict }}</span>
+          </div>
+          
+          <div class="prose prose-invert max-w-none text-gray-300">
+            <p>{{ result.summary }}</p>
+          </div>
+
+          @if (result.issues.length > 0) {
+            <h3 class="text-xl font-semibold mt-6 mb-4 border-b border-gray-700 pb-2">Issues Found</h3>
+            <div class="space-y-4">
+              @for(issue of result.issues; track $index) {
+                <div class="result-card bg-gray-800/50 rounded-lg p-4" [class]="getSeverityBorder(issue.severity)">
+                  <div class="flex items-center gap-3 mb-2">
+                    <span [class]="getSeverityClasses(issue.severity)">{{ issue.severity }}</span>
+                    <span class="text-sm font-mono text-gray-400">Line: {{ issue.lineNumber }}</span>
+                  </div>
+                  <p class="text-gray-300 mb-3">{{ issue.description }}</p>
+                  <div class="mt-2 pt-2 border-t border-gray-700/50">
+                    <p class="text-sm font-semibold text-gray-400 mb-2">Suggested Change:</p>
+                    <div class="bg-gray-900 rounded-md text-sm font-mono overflow-hidden">
+                      @if (issue.originalCode) {
+                        <div class="flex items-start bg-red-900/20 p-2 border-b border-gray-700/50">
+                          <span class="text-red-400 font-bold w-6 text-center select-none">-</span>
+                          <pre class="flex-1 whitespace-pre-wrap break-words"><code>{{ issue.originalCode }}</code></pre>
+                        </div>
+                      }
+                      <div class="relative group">
+                        <div class="flex items-start bg-green-900/20 p-2">
+                          <span class="text-green-400 font-bold w-6 text-center select-none">+</span>
+                          <pre class="flex-1 whitespace-pre-wrap break-words"><code>{{ issue.suggestedCode }}</code></pre>
+                        </div>
+                        <button (click)="copyCode(issue.suggestedCode)" 
+                                class="absolute top-1 right-1 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-md p-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          @if (copiedCode() === issue.suggestedCode) {
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-400"><path d="M20 6 9 17l-5-5"/></svg>
+                          } @else {
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                          }
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          @if (result.sources && result.sources.length > 0) {
+            <h3 class="text-xl font-semibold mt-6 mb-4 border-b border-gray-700 pb-2">Sources</h3>
+            <ul class="space-y-2">
+              @for(source of result.sources; track source.uri) {
+                <li>
+                  <a [href]="source.uri" target="_blank" rel="noopener noreferrer" 
+                     class="text-cyan-400 hover:text-cyan-300 hover:underline break-all">
+                    {{ source.title || source.uri }}
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      } @else if (!isLoading() && !error()) {
+        <div class="flex items-center justify-center p-8 bg-gray-800/50 rounded-lg border-2 border-dashed border-gray-700">
+          <p class="text-gray-500">Your code review results will appear here.</p>
+        </div>
+      }
+    </section>
+  </main>
+</div>
